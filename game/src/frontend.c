@@ -378,7 +378,7 @@ static void draw(void)
         if (pg == P_DIPS) text(6, 22, first ? "* ONE COIN TO CONTINUE" : "DOWN FOR COIN SETTINGS", FALSE);
     }
     if (save_failed) text(12, 22, "SAVE UNAVAILABLE", TRUE);
-    text(9, pg == P_SELECT ? 22 : 24, "A/START SELECT   B BACK", FALSE);
+    /* No A/START SELECT / B BACK hint line (user, 2026-11-12: "out"). */
     VDP_setTileMapDataRect(BG_A, scr, 0, 0, 40, 28, 40, DMA_QUEUE);   /* in the next VBlank */
 }
 

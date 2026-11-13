@@ -3436,3 +3436,17 @@ words are replaced by the fit). 674 -> 710 tiles (VRAM budget 1100), ROM
 +2.5 KB packed. Before/after/arcade: out/audit/cavefix/. Gates 24/24, magic
 825/825. `game/willow-native-m2-20261112-quest8.bin`, SHA-1
 e173052faf4155aa7f1ee9bb222f6b574b9dd734. dist/ unchanged.
+
+### Test build 2026-11-12 quest9: no menu hint, Sorsha in film colours
+- Menus: the "A/START SELECT   B BACK" line is gone from every port menu
+  page (user: screenshot of it, "out"); src/frontend.c draw().
+- Sorsha as a hero (user report: screenshot of her green in chapter I, then
+  "Film colours (Recommended)"): her green suit is the arcade's own colour
+  for the stage 4 boss. tools/sorsha_player.py now recolours only her hero
+  line 0: pens 8-11 (armour) steel greys 0CCC 0A88 0644 0422, pens 12-15
+  (hair, cape) auburn 046C 024A 0028 0004; flash and the 2P line regenerated
+  (2P with Willow: 38% of her pixels a shade off, was 27%). Poses and tiles
+  unchanged; the stage 4 boss keeps the arcade green. No ROM change in size.
+- Headless: out/... chapter I start shows her auburn/steel. Gates 24/24,
+  magic 825/825. `game/willow-native-m2-20261112-quest9.bin`, SHA-1
+  098ae2f5ec7acebd388e6e2af76c602bfbe9aa49. dist/ unchanged.

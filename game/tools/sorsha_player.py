@@ -51,6 +51,12 @@ print('sorsha player poses', len(dirs + ents), 'bytes; feet shift', shift)
 # Line 0 in 1P: her own 16 colours (exact); the hurt flash: each pen on the
 # arcade's warm flash ramp by brightness (as Madmartigan's table looks).
 pal = struct.unpack('>16H', open(S + 'pal.bin', 'rb').read()[:32])
+# Film colours for the playable hero (user, 2026-11-12: "Film colours"); the
+# stage 4 boss keeps the arcade's green (data/s4spr/sorsha/pal.bin). Pens
+# 8-11 armour (blue -> steel greys), 12-15 hair and cape (green -> auburn).
+FILM = {8: 0x0CCC, 9: 0x0A88, 10: 0x0644, 11: 0x0422,
+        12: 0x046C, 13: 0x024A, 14: 0x0028, 15: 0x0004}
+pal = tuple(FILM.get(i, w) for i, w in enumerate(pal))
 open(O + 'pal.bin', 'wb').write(struct.pack('>16H', *pal))
 ramp = [0x000E, 0x006E, 0x048E, 0x00CE, 0x06EE, 0x08EE, 0x0AEE, 0x0CEE]
 lum = lambda w: ((w >> 1) & 7) * 3 + ((w >> 5) & 7) * 6 + ((w >> 9) & 7)

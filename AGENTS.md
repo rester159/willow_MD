@@ -214,7 +214,8 @@ back"): no BACK row on Home or Home OPTIONS; B backs out.
 Then (05q, user: "even in optoins. no need for a back in the menu"): no
 BACK row on any port menu (Home, Options, Controls, Music, Arcade, DIP
 switches, High scores, Debug); B backs out everywhere; the "B BACK" hint
-stays. User: "in options, take willow title out": the Options page shows
+stayed until 2026-11-12, when the user removed the whole "A/START SELECT
+B BACK" line ("out"). User: "in options, take willow title out": the Options page shows
 only its OPTIONS heading.
 Then (05r, user, relayed: "can you add the attract sequence to home as well
 (not gameplay, the images with the story)"): Home sitting idle 10 s runs
@@ -684,3 +685,11 @@ Arcade page (user, 2026-11-12, directly, on quest6 in RetroArch): "need logo /
 Play not enter arcade / high score are shown in the attract mode no need for
 option / controls are not in arcade": from quest7 the Arcade page shows the
 big logo, PLAY and DIP SWITCHES (no HIGH SCORES, no CONTROLS rows).
+
+Sorsha's hero colours (user, 2026-11-12, asked directly): "Film colours
+(Recommended)": as a playable hero (Home, her quest and 2P) her armour is
+steel grey and her hair and cape auburn (tools/sorsha_player.py FILM); the
+stage 4 boss keeps the arcade's green.
+Reversed stages (user, 2026-11-12): "when we do reverse lecvels, i want them
+to go left to right so you need to mirror them": Sorsha's Quest's reversed
+chapters are shown mirrored, so the player moves left to right.

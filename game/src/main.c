@@ -417,7 +417,7 @@ int main(bool hard)
                 {
                     const Actor *a = actors + i;
                     s16 dx;
-                    if (!(a->fam == F_BAV || a->fam == F_HEAD5 || a->fam == F_KAEL) || DEFLECTS(a) || !a->hp) continue;
+                    if (!(a->fam == F_BAV || a->fam == F_HEAD5 || a->fam == F_KAEL || (a->fam == F_BOSS3 && a->active == 1)) || DEFLECTS(a) || !a->hp) continue;
                     dx = AX(a) - px; if (dx < 0) dx = -dx;
                     if ((u16)dx < bd) { bd = dx; best = i; }
                 }
@@ -432,7 +432,7 @@ int main(bool hard)
                     if ((game_frame & 63) < 6 || ((game_frame & 63) >= 30 && (game_frame & 63) < 36)) joy |= BUTTON_B | (AY(a) - py > 24 ? BUTTON_UP : 0);   /* up-jump when she is above */
                     if ((game_frame & 7) < 2) joy |= BUTTON_A;
                 }
-                else { extern u8 qrev; bot_hp = 0xFFFF; joy |= qrev ? BUTTON_LEFT : BUTTON_RIGHT; if ((game_frame & 15) < 2) joy |= BUTTON_A; if ((game_frame & 63) < 8) joy |= BUTTON_B; }   /* no boss yet: on along the stage */
+                else { extern u8 qrev; bot_hp = 0xFFFF; joy |= qrev ? BUTTON_LEFT : BUTTON_RIGHT; if ((game_frame & 15) < 2) joy |= BUTTON_A; if ((game_frame & 63) < 8) joy |= BUTTON_B | ((game_frame & 128) ? BUTTON_UP : 0); }   /* no boss yet: on along the stage */
             }
 #endif
 #ifndef NO_INTRO

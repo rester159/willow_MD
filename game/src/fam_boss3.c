@@ -35,6 +35,8 @@ static u8 boss3_seen;       /* FF838B: the dialogue has been shown */
 static Actor *boss3;
 
 #include "dirmath.h"
+#include "frontend.h"
+extern u8 qrev;
 
 /* ---- Paths (0x279AA / 0x27A14): x, y - 256, phase, direction. */
 typedef struct { s16 x, y; u8 phase, dir; } Way;
@@ -191,7 +193,7 @@ void boss3_update(Actor *a)
     }
     if (a->state == BS_EXIT)
     {
-        if (a->timer == 200)
+        if (a->timer == 200 && !(fe.quest && qrev))   /* (Sorsha's Quest reversed: no ending figure, the lake comes next) */
         {
             /* The ending figure (class 16 kind 2, 6.13): off screen right, waiting. */
             Actor *f = actor_new(F_FIGURE);
@@ -201,7 +203,7 @@ void boss3_update(Actor *a)
         boss3 = NULL;
         actor_free(a);
         encounter_clear = 0;
-        game_stage_clear();
+        { extern bool quest_boss3_done(void); if (!quest_boss3_done()) game_stage_clear(); }
         return;
     }
 #ifdef HIT_AT

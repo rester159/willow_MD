@@ -27,7 +27,7 @@ static const Part parts[] = {
     { 5, 1, 4, 1, 176 },        /* I: area 1 (the spikes) from its far door */
     { 5, 0, 7, 1, 176 },        /*    area 0 to the castle gate */
     { 1, 0, 8, 1, 176 },        /* II: the fort from the tower to the forest edge */
-    { 2, 0, 0, 0, 0 },          /* III */
+    { 2, 0, 13, 1, 240 },       /* III reversed (user: "Reverse both III and V"): the sorcerer first, the lake back west on the boat, the meadow */
     { 3, 0, 0, 1, 0 },          /* IV: the village up the slope to the camp, Madmartigan there (src/fam_stage4.c) */
 #ifdef QUEST_V_REV
     { 4, 0, 18, 1, 240 },       /* V reversed (test builds): from the Eborsisk (fought first) back to the castle gate; its one-way drops still block the way back */
@@ -240,6 +240,17 @@ void quest_place(void)
     player.cam_min_x = p->stage == 3 ? 6528 : 0;
     if (player.cam_x > player.cam_max_x) player.cam_x = player.cam_max_x;
     if (player.cam_x < player.cam_min_x) player.cam_x = player.cam_min_x;
+}
+
+/* Chapter III reversed: the sorcerer is beaten; the lake is crossed back
+ * west on the boat (src/fam_stage3.c lake_back), then the meadow. */
+bool quest_boss3_done(void)
+{
+    extern u8 lake_back, fish_end, encounter_clear;
+    if (!fe.quest || !qrev) return FALSE;
+    lake_back = 1; fish_end = 0; encounter_clear = 0;
+    player.cam_min_x = 0;
+    return TRUE;
 }
 
 /* Chapter V: the Eborsisk is beaten. Reversed, the chapter goes on (back

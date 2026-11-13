@@ -698,3 +698,7 @@ Then (2026-11-12, asked directly): Bavmorda as Sorsha's final boss:
 capped within jump-slash reach; no new attack); remaining reversals:
 "Reverse both III and V" (chapters III and V reversed and mirrored too;
 VI stays forward: Kael, then Bavmorda).
+Then (2026-11-13, asked directly): reversed chapter V's one-way drops (a
+~290 px shaft and two big steps) cannot be climbed going back; offered lifts,
+a shorter chapter or keeping it forward, the user chose "Keep V forward".
+Chapter III is still to be reversed and mirrored.

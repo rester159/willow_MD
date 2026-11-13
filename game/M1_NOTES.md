@@ -3538,3 +3538,22 @@ User: "Bavmorda flies lower" (asked directly) and "Reverse both III and V".
   scenery mirrored or not (-DNO_MIRROR), so reversed restarts need work.
 - Gates 24/24, magic 825/825. `game/willow-native-m2-20261112-quest13.bin`,
   SHA-1 3c9379d97ceaca7e8ac0b0fb28739c7fdb0524f7. dist/ unchanged.
+
+### Test build 2026-11-13 quest14: chapter III reversed and mirrored
+User: "Reverse both III and V", then for V "Keep V forward".
+- Chapter III starts at checkpoint 13 in the sorcerer's arena (mirrored, he
+  is fought first); his defeat (fam_boss3 BS_EXIT) calls quest_boss3_done:
+  no ending figure, no results; lake_back = 1, fish back on, camera free.
+- src/fam_stage3.c with qrev: the boat waits at the east shore (BOAT_EAST
+  5712), is boarded from its right, holds her west of 5712, follows her
+  west; past the swell (camera < 3872) the water calms (swell 2, phase 7);
+  at the west shore (terrain at x - 32) it sinks as forward. Rafts spawn in
+  their camera band (2816..3824) while crossing back (lake_back); fish from
+  3840 west; the arena lock skipped once lake_back. Then the islet, pillars,
+  cliffs and meadow back to x 240 (chapter clear).
+- Test bot run (-DQUEST_BOT -DINVINCIBLE -DQUEST_CH=2, level-3 sword): the
+  sorcerer beaten in ~1000 frames, the lake crossed 5800 -> 2992 in ~2000,
+  the meadow to the start, chapter IV begins. Arena squares seen at the
+  shore band are the stage's own (same entering forward).
+- Gates 24/24, magic 825/825. `game/willow-native-m2-20261113-quest14.bin`,
+  SHA-1 20d137781b6f76332758dd15798f1beeda5d35b7. dist/ unchanged.

@@ -38,6 +38,11 @@
 u8 knight_beaten;           /* FF838A: the lance knight is beaten (not again after a restart) */
 u8 fish_end;                /* FF83CE: the fish stop (the boss arena) */
 u8 boat_drift;              /* FF83DC: Willow rides the boat */
+/* Sorsha's Quest, chapter III reversed (src/quest.c): after the sorcerer the
+ * lake is crossed back west: the boat waits at the east shore. */
+u8 lake_back;
+extern u8 qrev;
+#define BOAT_EAST 5712      /* reversed: the boat's place at the east shore (it sank there forward) */
 u8 swell;                   /* the camera's sea swell (2.4): 0 off, 1 on, 2 gliding back */
 s16 swell_y;                /* its view offset (px, up) */
 static s16 swell_v, swell_sub; static s8 swell_dir = 1;
@@ -515,6 +520,7 @@ void boat_update(Actor *a)
     {
     case 0:
         if (checkpoint >= 7 && px >= LAKE_X && px <= 5776) a->x = player.x;   /* a restart on the lake */
+        else if (qrev && px > 5776) a->x = (s32)BOAT_EAST << 8;              /* reversed: waiting at the east shore */
         a->state = 2;
         a->active = 1;
         a->v[4] = AY(a);
@@ -533,13 +539,14 @@ void boat_update(Actor *a)
         a->flags &= ~STOOD;
         if (a->phase == 2)
         {
-            if (px < AX(a)) return;
+            if (qrev ? px > AX(a) : px < AX(a)) return;   /* (reversed: boarded from its right) */
             boat_drift = 1;
             sound_post(SND_MUSIC_LAKE);
             sound_post(0x01FA);
             a->phase = 4;
         }
-        if (player.x < (s32)LAKE_X << 8) player.x = (s32)LAKE_X << 8;
+        if (!qrev && player.x < (s32)LAKE_X << 8) player.x = (s32)LAKE_X << 8;
+        if (qrev && player.x > (s32)BOAT_EAST << 8) player.x = (s32)BOAT_EAST << 8;   /* (reversed: the east shore behind) */
         a->x = player.x;
         a->v[1] = AX(a);
         if (a->v[3] == 0 || a->v[3] == 30) actor_anim(a, a->v[3] ? 2 : 1);   /* tilt one way rising, the other falling */
@@ -548,7 +555,8 @@ void boat_update(Actor *a)
 #else
         if (a->phase == 4 && CAM_X >= SWELL_X) a->phase = 6;
 #endif
-        if (a->phase == 6 && terrain_floor(AX(a) + 32, AY(a) + 8, &(s16){0}))
+        if (qrev && a->phase == 6 && CAM_X < SWELL_X) { swell = 2; a->phase = 7; }   /* reversed: past the swell, calm water */
+        if ((a->phase == 6 || a->phase == 7) && terrain_floor(AX(a) + (qrev ? -32 : 32), AY(a) + 8, &(s16){0}))
         {
             swell = 2;
             boat_drift = 0;
@@ -999,6 +1007,7 @@ void stage3_events_reset(void)
     fish_timer = 0;
     fish_end = 0;
     boat_drift = 0;
+    lake_back = 0;
     swell = 0;
     swell_y = swell_v = swell_sub = 0;
     swell_dir = 1;
@@ -1035,7 +1044,7 @@ void stage3_events(void)
         }
     }
     /* Enemy rafts (event 2): one from each side at a time. */
-    if (!raft_done && CAM_X >= 2816)
+    if ((!raft_done || lake_back) && CAM_X >= 2816)   /* (reversed: while the lake is crossed back) */
     {
         if (CAM_X >= 3824) raft_done = 1;
         else if ((raft_quota[0] || raft_quota[1]) && !--raft_timer)
@@ -1065,7 +1074,7 @@ void stage3_events(void)
     }
     /* The arena (6.2): at x 5760 the lake's enemies explode and the camera
      * glides 2 px an update to 5760, then stays. */
-    if ((player.x >> 8) >= 5760 && !encounter_clear) { encounter_clear = 1; fish_end = 1; }
+    if ((player.x >> 8) >= 5760 && !encounter_clear && !lake_back) { encounter_clear = 1; fish_end = 1; }
     if (encounter_clear && CAM_X < 5760)
     {
         player.cam_x = CAM_X + 2 > 5760 ? 5760 : CAM_X + 2;

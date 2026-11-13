@@ -334,7 +334,7 @@ void ebor_update(Actor *a)
             u16 i;                              /* the explosions end with it (the results stop the actors) */
             for (i = pool_lo[C_EFFECT]; i < pool_lo[C_EFFECT + 1]; i++) if (actors[i].fam == F_BURST) actor_free(actors + i);
         }
-        game_stage_clear();                     /* FF83C3 = 2: results, no exit walk */
+        { extern bool quest_boss5_done(void); if (!quest_boss5_done()) game_stage_clear(); }   /* FF83C3 = 2: results, no exit walk (Sorsha's Quest reversed: on to the gate) */
         return;
     }
 }

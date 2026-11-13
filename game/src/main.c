@@ -188,9 +188,12 @@ static void vbl(void) { stage_vblank(); hud_vblank(); vbl_count++; }
 #endif
 #endif
 
+#ifdef QUEST_BOT
+u16 bot_hp = 0xFFFF; s16 bot_dx, bot_dy;
+#endif
 int main(bool hard)
 {
-    u16 frames = 0, missed = 0, last, n, nw0 = 0, peak_line = 0;
+    u16 frames = 0, missed = 0, last, n, nw0 = 0, hb0 = 0, hb1 = 0, peak_line = 0;
     s16 vx, vy;
     (void)hard;
 
@@ -400,6 +403,38 @@ int main(bool hard)
             joy2 = coop_pads(&joy);         /* co-op (Home): pad 2 joins; the lead's and the second's buttons */
             if (stage_mirror() && (joy & (BUTTON_LEFT | BUTTON_RIGHT)) && (joy & (BUTTON_LEFT | BUTTON_RIGHT)) != (BUTTON_LEFT | BUTTON_RIGHT))
                 joy ^= BUTTON_LEFT | BUTTON_RIGHT;  /* Sorsha's Quest mirrored: the pad turns round with the picture */
+#ifdef QUEST_BOT
+            /* Test builds only: steer at the nearest boss part that takes
+             * damage (Bavmorda, the Eborsisk's heads, Kael) and attack:
+             * jump-slashes in pairs, ground slashes between. bot_hp: its
+             * energy, for the headless check. */
+            if (game_mode == GM_PLAY)
+            {
+                extern u16 bot_hp; extern s16 bot_dx, bot_dy;
+                u16 i, best = 0xFFFF, bd = 0xFFFF;
+                s16 px = player.x >> 8, py = player.y >> 8;
+                for (i = 0; i < ACTORS; i++)
+                {
+                    const Actor *a = actors + i;
+                    s16 dx;
+                    if (!(a->fam == F_BAV || a->fam == F_HEAD5 || a->fam == F_KAEL) || DEFLECTS(a) || !a->hp) continue;
+                    dx = AX(a) - px; if (dx < 0) dx = -dx;
+                    if ((u16)dx < bd) { bd = dx; best = i; }
+                }
+                joy &= BUTTON_START;
+                if (best != 0xFFFF)
+                {
+                    const Actor *a = actors + best;
+                    s16 dx = AX(a) - px;
+                    bot_hp = a->hp; bot_dx = dx; bot_dy = AY(a) - py;
+                    if (dx > 20) joy |= BUTTON_RIGHT; else if (dx < -20) joy |= BUTTON_LEFT;
+                    else if (game_frame & 32) joy |= dx > 0 ? BUTTON_RIGHT : BUTTON_LEFT;
+                    if ((game_frame & 63) < 6 || ((game_frame & 63) >= 30 && (game_frame & 63) < 36)) joy |= BUTTON_B | (AY(a) - py > 24 ? BUTTON_UP : 0);   /* up-jump when she is above */
+                    if ((game_frame & 7) < 2) joy |= BUTTON_A;
+                }
+                else { extern u8 qrev; bot_hp = 0xFFFF; joy |= qrev ? BUTTON_LEFT : BUTTON_RIGHT; if ((game_frame & 15) < 2) joy |= BUTTON_A; if ((game_frame & 63) < 8) joy |= BUTTON_B; }   /* no boss yet: on along the stage */
+            }
+#endif
 #ifndef NO_INTRO
             if (game_mode == GM_ENDED)
             {
@@ -581,7 +616,7 @@ int main(bool hard)
 #ifdef TEXTONLY
         if (game_mode == GM_INTRO) goto sat_done;
 #endif
-        nw0 = n;                                /* the world's sprites from here (Sorsha's Quest: mirrored) */
+        nw0 = n; hb0 = hb1 = 0;                 /* the world's sprites from here (Sorsha's Quest: mirrored) */
         n += magic_draw(sat, n, vx, vy);
         if (player.dead != 2 && !intro_hides_player() && !(two_players && (player.hurt_timer & 4)))   /* co-op: hurt blinks (line 0 shared) */
             n += player_draw(sat, n, SPR_BASE, vx, vy);
@@ -590,7 +625,7 @@ int main(bool hard)
         n += spell_draw(sat, n, vx, vy);
         PROFD(0);
         if (stage_index == 3) { extern u16 spray_draw(VDPSprite *, u16, s16, s16); n += flakes_draw(sat, n, vx, vy); n += spray_draw(sat, n, vx, vy); }   /* stage 4's falling snow, the sled's spray */
-        if (stage_index == 4) { extern u16 boss5_draw(VDPSprite *sat, u16 first, u16 max); n += boss5_draw(sat, n, 80 - n); }   /* Eborsisk's bars */
+        if (stage_index == 4) { extern u16 boss5_draw(VDPSprite *sat, u16 first, u16 max); hb0 = n; n += boss5_draw(sat, n, 80 - n); hb1 = n; }   /* Eborsisk's bars (HUD: never mirrored) */
 #ifndef EXP_NOCHAINS
         if (stage_index == 5) { extern u16 chains6_draw(VDPSprite *sat, u16 first, u16 max, s16 view_x, s16 view_y); n += chains6_draw(sat, n, 80, vx, vy); }   /* the crushers' chains */
 #endif
@@ -611,7 +646,7 @@ int main(bool hard)
             for (i = nw0; i < n; i++)
             {
                 s16 w = (((sat[i].size_link >> 10) & 3) + 1) << 3, x = 576 - (s16)sat[i].x - w;
-                if (!sat[i].x) continue;
+                if (!sat[i].x || (i >= hb0 && i < hb1)) continue;
                 sat[i].x = x < 1 || x > 511 ? 1 : x;
                 sat[i].attribut ^= 0x0800;
             }

@@ -693,3 +693,8 @@ stage 4 boss keeps the arcade's green.
 Reversed stages (user, 2026-11-12): "when we do reverse lecvels, i want them
 to go left to right so you need to mirror them": Sorsha's Quest's reversed
 chapters are shown mirrored, so the player moves left to right.
+Then (2026-11-12, asked directly): Bavmorda as Sorsha's final boss:
+"Bavmorda flies lower" (when Sorsha plays, Home only, her hover height is
+capped within jump-slash reach; no new attack); remaining reversals:
+"Reverse both III and V" (chapters III and V reversed and mirrored too;
+VI stays forward: Kael, then Bavmorda).

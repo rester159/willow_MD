@@ -229,7 +229,11 @@ static void vq_flush(void)
  * only needs the new scroll. stage_mirror follows qrev while the far layer
  * is up (never over a fixed picture). */
 extern u8 qrev;
+#ifdef NO_MIRROR
+#define MIR 0                           /* measurement builds: reversed parts unmirrored */
+#else
 #define MIR (qrev && !b_fixed)
+#endif
 static u8 b_fixed;              /* plane B holds a fixed picture (map, story): no scroll, no streaming */
 
 /* n words of world column c (inc 128: down from ring row row) or of a row

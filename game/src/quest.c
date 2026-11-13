@@ -29,7 +29,11 @@ static const Part parts[] = {
     { 1, 0, 8, 1, 176 },        /* II: the fort from the tower to the forest edge */
     { 2, 0, 0, 0, 0 },          /* III */
     { 3, 0, 0, 1, 0 },          /* IV: the village up the slope to the camp, Madmartigan there (src/fam_stage4.c) */
+#ifdef QUEST_V_REV
+    { 4, 0, 18, 1, 240 },       /* V reversed (test builds): from the Eborsisk (fought first) back to the castle gate; its one-way drops still block the way back */
+#else
     { 4, 0, 0, 0, 0 },          /* V */
+#endif
     { 5, 2, 0, 0, 0 },          /* VI: from area 2 */
 };
 static const u8 first_part[6] = { 0, 2, 3, 4, 5, 6 };
@@ -232,10 +236,24 @@ void quest_place(void)
         patch_c0 = 46; patch_c1 = 47; patch_r0 = 23; patch_r1 = 27;
         terrain_changed();
     }
-    player.facing = 3;                      /* standing, facing left */
+    player.facing = p->stage == 4 ? 2 : 3;  /* standing, facing left (chapter V: the Eborsisk, to the right, first) */
     player.cam_min_x = p->stage == 3 ? 6528 : 0;
     if (player.cam_x > player.cam_max_x) player.cam_x = player.cam_max_x;
     if (player.cam_x < player.cam_min_x) player.cam_x = player.cam_min_x;
+}
+
+/* Chapter V: the Eborsisk is beaten. Reversed, the chapter goes on (back
+ * to the castle gate): the stage's own tiles, colours and far layer come
+ * back in place of the arena's, and the camera is free again. */
+bool quest_boss5_done(void)
+{
+    if (!fe.quest || !qrev) return FALSE;
+    stage_arena(NULL, 0, 0, 0);
+    VDP_loadTileData((const u32 *)sd->bd_tiles, sd->bd_base, sd->bd_count, DMA);
+    PAL_setColors(32, sd->pal, 32, DMA_QUEUE);
+    stage_restart(player.cam_x + 32, 272 - player.cam_y);
+    player.cam_min_x = 0;
+    return TRUE;
 }
 
 /* Placed objects the quest leaves out: stage 2's wagon (no chase), stage

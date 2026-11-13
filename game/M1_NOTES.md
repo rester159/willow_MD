@@ -3515,3 +3515,26 @@ chapter VI's dark VI recoloured scenery (a black corner).
 - Her map's extra tiles 39 -> 26 (repacked, tools/questpack.sh).
 - Gates 24/24, magic 825/825. `game/willow-native-m2-20261112-quest12.bin`,
   SHA-1 c3674e8f65cc2cd1d4ef4e58e346c148aad5e5a5. dist/ unchanged.
+
+### Test build 2026-11-12 quest13: Bavmorda within Sorsha's reach
+User: "Bavmorda flies lower" (asked directly) and "Reverse both III and V".
+- Test bot (main.c, -DQUEST_BOT, test builds only): steers at the nearest
+  boss part, ground and up-jump slashes; when no boss, walks the part's way.
+  Bavmorda as Sorsha with a level-0 sword: 180 -> ~150 a life (1-4 a hit,
+  68 updates immune per hit; the arcade's Willow shot does 1). With a
+  level-3 sword (6-14 a hit): 180 -> 30 in ~2000 frames; from 26 (BAV_HP)
+  her final phase is finished in both heights and her ending page plays,
+  then the Home menu.
+- src/fam_bav.c LOW(): with Sorsha (player.form 2, Home) every flight target
+  (glide path, bolt run 216, final hover 200) is 40 px lower; same pattern
+  and timing. Measured: she stays 18-94 px above Sorsha in the final phase
+  (58-134 at the arcade heights). -DBAV_NO_LOW: the arcade heights.
+- Chapter V reversed (-DQUEST_V_REV, test builds; not in the game): start at
+  checkpoint 18 mirrored, the Eborsisk first (quest_boss5_done restores the
+  stage's tiles, colours and far layer after it instead of the results).
+  The way back is blocked: the forward route's one-way drops (the shaft near
+  x 4400, ~290 px; x ~3566 and ~2408) are walls going back (bot runs from
+  checkpoints 18, 13, 11, 9, 4). A mid-stage start (QUEST_CP=4) shows broken
+  scenery mirrored or not (-DNO_MIRROR), so reversed restarts need work.
+- Gates 24/24, magic 825/825. `game/willow-native-m2-20261112-quest13.bin`,
+  SHA-1 3c9379d97ceaca7e8ac0b0fb28739c7fdb0524f7. dist/ unchanged.

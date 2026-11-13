@@ -20,6 +20,14 @@
 #define XO 1024
 #define YO 3072
 #define FLOOR 88
+/* Sorsha (Home, her quest; user 2026-11-12: "Bavmorda flies lower"): she
+ * has only a sword, so every flight target is 40 px lower; the same pattern
+ * and timing, within her up-jump slash. */
+#ifdef BAV_NO_LOW
+#define LOW(y) (y)                          /* measurement builds: the arcade heights */
+#else
+#define LOW(y) ((y) - (player.form == 2 ? 40 : 0))
+#endif
 enum { B_WALK = 0, B_CAST = 2, B_TAKEOFF = 4, B_FLY = 6, B_WHIRL = 15 };
 enum { S_SPARK, S_BALL, S_BURST, S_BOLT, S_FLAME, S_FLAME_END, S_CANDLE = 8, S_LGLOW, S_CGLOW, S_SGLOW, S_FLICKER, S_FIREBALL, S_CGLOW2 };
 
@@ -225,10 +233,10 @@ void bav_update(Actor *a)
             fly_pose(a, px, player.y >> 8);
             if (!(game_frame & 1))
             {
-                s16 d = ((((angle256(AX(a), AY(a), w[0], w[1]) + 4) & 255) >> 3) - a->v[0]) & 31;
+                s16 d = ((((angle256(AX(a), AY(a), w[0], LOW(w[1])) + 4) & 255) >> 3) - a->v[0]) & 31;
                 if (d) a->v[0] = (a->v[0] + (d < 16 ? 1 : 31)) & 31;
             }
-            if (AX(a) - w[0] <= 14 && w[0] - AX(a) <= 14 && AY(a) - w[1] <= 14 && w[1] - AY(a) <= 14)
+            if (AX(a) - w[0] <= 14 && w[0] - AX(a) <= 14 && AY(a) - LOW(w[1]) <= 14 && LOW(w[1]) - AY(a) <= 14)
             {
                 if (++a->v[4] >= 12)
                 {
@@ -281,12 +289,12 @@ void bav_update(Actor *a)
         {
             s16 vx, vy;
             a->v[2] = 0xFF; a->active = 2;
-            if (!(game_frame & 1)) a->v[0] = angle128(352 - AX(a), 216 - AY(a));
+            if (!(game_frame & 1)) a->v[0] = angle128(352 - AX(a), LOW(216) - AY(a));
             dir_v(a->v[0], 768, &vx, &vy);
             a->x += vx; a->y += vy;
             actor_step(a);
             fly_pose(a, 352, 80);
-            if (AX(a) - 352 <= 2 && 352 - AX(a) <= 2 && AY(a) - 216 <= 2 && 216 - AY(a) <= 2) a->sub = 4;
+            if (AX(a) - 352 <= 2 && 352 - AX(a) <= 2 && AY(a) - LOW(216) <= 2 && LOW(216) - AY(a) <= 2) a->sub = 4;
             break;
         }
         fly_pose(a, a->phase == 12 ? 352 : candle_x[a->v[3]], 88);
@@ -309,12 +317,12 @@ void bav_update(Actor *a)
         {
             s16 vx, vy;
             a->v[2] = 0xFF; a->active = 2;
-            if (!(game_frame & 1)) a->v[0] = angle128(192 - AX(a), 200 - AY(a));
+            if (!(game_frame & 1)) a->v[0] = angle128(192 - AX(a), LOW(200) - AY(a));
             dir_v(a->v[0], 512, &vx, &vy);
             a->x += vx; a->y += vy;
             actor_step(a);
             fly_pose(a, 192, 64);
-            if (AX(a) - 192 <= 2 && 192 - AX(a) <= 2 && AY(a) - 200 <= 2 && 200 - AY(a) <= 2) { a->v[2] = 1; a->sub = 2; a->vy = 80; a->timer = 0; }
+            if (AX(a) - 192 <= 2 && 192 - AX(a) <= 2 && AY(a) - LOW(200) <= 2 && LOW(200) - AY(a) <= 2) { a->v[2] = 1; a->sub = 2; a->vy = 80; a->timer = 0; }
             break;
         }
         actor_step(a);

@@ -190,7 +190,7 @@ static void vbl(void) { stage_vblank(); hud_vblank(); vbl_count++; }
 
 int main(bool hard)
 {
-    u16 frames = 0, missed = 0, last, n, peak_line = 0;
+    u16 frames = 0, missed = 0, last, n, nw0 = 0, peak_line = 0;
     s16 vx, vy;
     (void)hard;
 
@@ -398,6 +398,8 @@ int main(bool hard)
 #endif
             prof[0] = *(vu16 *)0xC00008;
             joy2 = coop_pads(&joy);         /* co-op (Home): pad 2 joins; the lead's and the second's buttons */
+            if (stage_mirror() && (joy & (BUTTON_LEFT | BUTTON_RIGHT)) && (joy & (BUTTON_LEFT | BUTTON_RIGHT)) != (BUTTON_LEFT | BUTTON_RIGHT))
+                joy ^= BUTTON_LEFT | BUTTON_RIGHT;  /* Sorsha's Quest mirrored: the pad turns round with the picture */
 #ifndef NO_INTRO
             if (game_mode == GM_ENDED)
             {
@@ -579,6 +581,7 @@ int main(bool hard)
 #ifdef TEXTONLY
         if (game_mode == GM_INTRO) goto sat_done;
 #endif
+        nw0 = n;                                /* the world's sprites from here (Sorsha's Quest: mirrored) */
         n += magic_draw(sat, n, vx, vy);
         if (player.dead != 2 && !intro_hides_player() && !(two_players && (player.hurt_timer & 4)))   /* co-op: hurt blinks (line 0 shared) */
             n += player_draw(sat, n, SPR_BASE, vx, vy);
@@ -600,6 +603,19 @@ int main(bool hard)
 #endif
         PROFD(2);
         if (stage_index == 5 && !EXP_NOTORCH) { extern u16 torches6_draw(VDPSprite *sat, u16 first, u16 max, s16 view_x, s16 view_y); n += torches6_draw(sat, n, 80, vx, vy); }   /* the torches' flames, under every other sprite */
+        if (stage_mirror())
+        {
+            /* Sorsha's Quest's reversed parts (src/stage.c MIR): each world
+             * sprite mirrored about the screen's middle (x 128..447). */
+            u16 i;
+            for (i = nw0; i < n; i++)
+            {
+                s16 w = (((sat[i].size_link >> 10) & 3) + 1) << 3, x = 576 - (s16)sat[i].x - w;
+                if (!sat[i].x) continue;
+                sat[i].x = x < 1 || x > 511 ? 1 : x;
+                sat[i].attribut ^= 0x0800;
+            }
+        }
         if (boss_present() || boss5_layer)
         {
             /* The boss body's cells carry the priority bit: every sprite

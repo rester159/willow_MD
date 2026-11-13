@@ -3450,3 +3450,27 @@ e173052faf4155aa7f1ee9bb222f6b574b9dd734. dist/ unchanged.
 - Headless: out/... chapter I start shows her auburn/steel. Gates 24/24,
   magic 825/825. `game/willow-native-m2-20261112-quest9.bin`, SHA-1
   098ae2f5ec7acebd388e6e2af76c602bfbe9aa49. dist/ unchanged.
+
+### Test build 2026-11-12 quest10: reversed chapters mirrored
+User: "when we do reverse lecvels, i want them to go left to right so you
+need to mirror them". The reversed parts (chapter I: stage 6 areas 1 and 0;
+II: the fort; IV: the village slope) run exactly as before (right to left,
+qrev); only the picture and the pad turn round:
+- src/stage.c: every world write (put_column, put_row, far_column, far_row,
+  far relays, far cells, torch blocks, cell blocks) goes through wput:
+  world column c in ring column 63 - c, H-flip toggled, row runs reversed.
+  Scroll tables h -> 320 - h (not the HUD's fixed rows). Screen-placed
+  plane-B text (bput: dialogue, boss bar) only takes the new scroll, so it
+  still reads left to right; stage_bword/brow give the mirrored words.
+  MIR = qrev && !b_fixed (never over maps, story pages, the shop).
+- src/main.c: the world's sprites (after the HUD and text sprites) mirrored
+  about the screen (x' = 576 - x - width, H-flip toggled, never x = 0);
+  Left/Right swapped on the pad while mirrored.
+- Check: the same runs on quest9 with Left held, flipped, equal the mirrored
+  frames in the play area except the fixed HUD text (P=2) and a one-frame
+  phase in flashes / torch / pose refresh (positions identical).
+  out/audit/mirror/. Frames drawn per 100 (chapter I, invincible, R vs L):
+  94 worst / 100 median in both.
+- Chapter IV's slope now rises to the right (the user's earlier wish).
+- Gates 24/24, magic 825/825. `game/willow-native-m2-20261112-quest10.bin`,
+  SHA-1 bc415680b7922bf58cc3df8cb2533e5f60f12b0f. dist/ unchanged.

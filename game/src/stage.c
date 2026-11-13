@@ -220,10 +220,36 @@ static void vq_flush(void)
 #define PLANE_B 0xC000
 #define NT(base, col, row) ((base) + (((row) * 64 + (col)) << 1))
 
-static void bq_put(u16 col, u16 row, const u16 *w, u16 n, bool column)
+/* Sorsha's Quest's reversed parts are shown mirrored (user, 2026-11-12:
+ * "i want them to go left to right so you need to mirror them"). The game
+ * runs them exactly as before (right to left); only the picture and the
+ * pad's Left/Right turn round. World column c lives in ring column 63 - c
+ * with its H-flip bit toggled (ring pixel p holds world pixel -p - 1), and
+ * a scroll value h becomes 320 - h; screen-placed text on plane B (bput)
+ * only needs the new scroll. stage_mirror follows qrev while the far layer
+ * is up (never over a fixed picture). */
+extern u8 qrev;
+#define MIR (qrev && !b_fixed)
+static u8 b_fixed;              /* plane B holds a fixed picture (map, story): no scroll, no streaming */
+
+/* n words of world column c (inc 128: down from ring row row) or of a row
+ * from world column c rightwards (inc 2; the run never wraps the ring). */
+static void wput(u16 base, s16 c, u16 row, const u16 *src, u16 n, u16 inc, bool copy)
 {
-    vq_put(NT(PLANE_B, col, row), w, n, column ? 128 : 2, TRUE);
+    u16 *o, i;
+    if (!MIR) { vq_put(NT(base, c & 63, row), src, n, inc, copy); return; }
+    if (inc == 2)
+    {
+        o = vq_alloc(NT(base, 63 - ((c & 63) + n - 1), row), n, 2);
+        for (i = 0; i < n; i++) o[i] = src[n - 1 - i] ^ 0x0800;
+        return;
+    }
+    o = vq_alloc(NT(base, 63 - (c & 63), row), n, inc);
+    for (i = 0; i < n; i++) o[i] = src[i] ^ 0x0800;
 }
+
+bool stage_mirror(void) { return MIR; }
+
 
 /* ---- The far layer (arcade scroll3) on plane B (tools/farlayer.py,
  * stagepack.py), scrolled at the arcade's rates both ways: far x = view x /
@@ -259,8 +285,7 @@ static s16 far_ty;              /* far picture row (px) at screen line 0 */
 static s16 far_rt;              /* first resident far row (far_ty >> 3) */
 static u8 far_lock;             /* the far layer's vertical position held (the intro) */
 static u16 far_lock_bottom;     /* while held: the word of screen rows 26-27 (the intro's blank band) */
-static u8 b_fixed;              /* plane B holds a fixed picture (map, story): no scroll, no streaming */
-static const u16 *b_pic;        /* the fixed picture's words (40 x 28) under HUD text, or NULL */
+static const u16 *b_pic;       /* the fixed picture's words (40 x 28) under HUD text, or NULL */
 static u16 b_pic_add;
 static s16 hs_a[28], hs_b[28];
 static s16 last_x = 0x7FFF;     /* scroll tables written for this view x and plane B mode */
@@ -482,16 +507,21 @@ static void far_column(s16 c)
          * straight from ROM (or blank outside it), no copy. */
         static const u16 blank[FAR_RES];
         const u16 *src = (u16)c < fo_cols ? fo_map + MULU(c, fo_rows) + far_rt : blank;
-        vq_put(NT(PLANE_B, c & 63, p0), src, n0, 128, FALSE);
-        if (n0 < FAR_RES) vq_put(NT(PLANE_B, c & 63, 0), src + ((u16)c < fo_cols ? n0 : 0), FAR_RES - n0, 128, FALSE);
+        wput(PLANE_B, c, p0, src, n0, 128, FALSE);
+        if (n0 < FAR_RES) wput(PLANE_B, c, 0, src + ((u16)c < fo_cols ? n0 : 0), FAR_RES - n0, 128, FALSE);
         return;
     }
-    b = vq_alloc(NT(PLANE_B, c & 63, p0), n0, 128);
-    far_fill(b, c, far_rt + top, n0);
-    if (n0 < res)
     {
-        b = vq_alloc(NT(PLANE_B, c & 63, 0), res - n0, 128);
-        far_fill(b, c, far_rt + top + n0, res - n0);
+        u16 mc = MIR ? 63 - (c & 63) : c & 63, i;
+        b = vq_alloc(NT(PLANE_B, mc, p0), n0, 128);
+        far_fill(b, c, far_rt + top, n0);
+        if (MIR) for (i = 0; i < n0; i++) b[i] ^= 0x0800;
+        if (n0 < res)
+        {
+            b = vq_alloc(NT(PLANE_B, mc, 0), res - n0, 128);
+            far_fill(b, c, far_rt + top + n0, res - n0);
+            if (MIR) for (i = 0; i < res - n0; i++) b[i] ^= 0x0800;
+        }
     }
 }
 
@@ -533,8 +563,8 @@ static void far_row(s16 r)                           /* far row r across the res
         for (i = 0; i < n; i++, c++, m += rows) w[i] = (u16)c < cols ? *m : 0;
     }
     n0 = 64 - c0 < n ? 64 - c0 : n;
-    bq_put(c0, r & 31, w, n0, FALSE);
-    if (n0 < n) bq_put(0, r & 31, w + n0, n - n0, FALSE);
+    wput(PLANE_B, far_lo, r & 31, w, n0, 2, TRUE);
+    if (n0 < n) wput(PLANE_B, far_lo + n0, r & 31, w + n0, n - n0, 2, TRUE);
 }
 
 static s16 far_y_of(s16 y)                           /* far_ty for view y */
@@ -567,7 +597,7 @@ void stage_far_cells(const u8 *cells, const u16 *w, const u16 *was, u16 n)
         if (was && w[i] == was[i]) { i++; continue; }   /* only the cells that change */
         k = i + 1;
         while (k < n && cells[k * 2] == cells[i * 2] && cells[k * 2 + 1] == cells[(k - 1) * 2 + 1] + 1 && (!was || w[k] != was[k])) k++;
-        vq_put(NT(PLANE_B, cells[i * 2] & 63, cells[i * 2 + 1] & 31), w + i, k - i, 128, FALSE);
+        wput(PLANE_B, cells[i * 2], cells[i * 2 + 1] & 31, w + i, k - i, 128, FALSE);
         i = k;
     }
 }
@@ -610,8 +640,8 @@ static void far_scroll(s16 x, s16 y)
             if (r1 > far_rt + FAR_RES - 1) r1 = far_rt + FAR_RES - 1;
             if (r0 > r1 || r0 < 0) continue;
             n = r1 - r0 + 1; p = r0 & 31; n0 = 32 - p < n ? 32 - p : n;
-            vq_put(NT(PLANE_B, c & 63, p), fo_map + MULU(c, fo_rows) + r0, n0, 128, FALSE);
-            if (n0 < n) vq_put(NT(PLANE_B, c & 63, 0), fo_map + MULU(c, fo_rows) + r0 + n0, n - n0, 128, FALSE);
+            wput(PLANE_B, c, p, fo_map + MULU(c, fo_rows) + r0, n0, 128, FALSE);
+            if (n0 < n) wput(PLANE_B, c, 0, fo_map + MULU(c, fo_rows) + r0 + n0, n - n0, 128, FALSE);
             budget -= n;
         }
         if (fo_col > far_hi) fo_relay = 0;
@@ -702,6 +732,7 @@ u16 stage_bword(u16 i, u16 y)
 {
     if (b_pic) return b_pic[y * 40 + i] + b_pic_add;
     if (b_fixed) return 0;
+    if (MIR) { u16 v = far_word((far_x + 319 - (s16)(i * 8)) >> 3, (far_ty + (s16)(y * 8)) >> 3); return v ? v ^ 0x0800 : 0; }
     return far_word((far_x >> 3) + i, (far_ty + (s16)(y * 8)) >> 3);
 }
 
@@ -717,7 +748,7 @@ void stage_brow(u16 y, u16 *w)
     }
     {
         s16 c = far_x >> 3, r = (far_ty + (s16)(y * 8)) >> 3;
-        for (i = 0; i < 40; i++) w[i] = b_fixed ? 0 : far_word(c + i, r);
+        for (i = 0; i < 40; i++) w[i] = b_fixed ? 0 : MIR ? stage_bword(i, y) : far_word(c + i, r);
     }
 }
 
@@ -731,7 +762,7 @@ static void bput(u16 x, u16 y, const u16 *w, u16 n, TransferMethod tm)
     /* Through the VBlank list: in order with the far layer's own writes. */
     if (b_fixed) { vq_put(NT(PLANE_B, x, y), w, n, 2, copy); return; }
     r = ((far_ty + (s16)(y * 8)) >> 3) & 31;
-    c = ((far_x >> 3) + x) & 63;
+    c = MIR ? (((s16)(x * 8) - far_x - 320) >> 3) & 63 : ((far_x >> 3) + x) & 63;   /* (mirrored: the screen still reads left to right) */
     n0 = 64 - c < n ? 64 - c : n;
     vq_put(NT(PLANE_B, c, r), w, n0, 2, copy);
     if (n0 < n) vq_put(NT(PLANE_B, 0, r), w + n0, n - n0, 2, copy);
@@ -981,8 +1012,8 @@ void stage_torch_block(s16 c, s16 r, const u16 *w, u16 pri)
     {
         for (k = 0; k < 4; k++, bit <<= 1)
             b[i][k] = (w[i * 4 + k] + TORCH_BASE) | (pri & bit ? 0x8000 : 0);
-        if (((c & 63) + 3) < 64) vq_put(NT(PLANE_A, c & 63, (r + i) & 31), b[i], 4, 2, TRUE);
-        else for (k = 0; k < 4; k++) vq_put(NT(PLANE_A, (c + k) & 63, (r + i) & 31), b[i] + k, 1, 2, TRUE);
+        if (((c & 63) + 3) < 64) wput(PLANE_A, c, (r + i) & 31, b[i], 4, 2, TRUE);
+        else for (k = 0; k < 4; k++) wput(PLANE_A, c + k, (r + i) & 31, b[i] + k, 1, 2, TRUE);
     }
 }
 
@@ -1011,7 +1042,7 @@ void stage_cells_put_pri(s16 c, s16 r, const u16 *w, u16 cols, u16 rows, u16 bas
     static u16 b[6];
     u16 i, k;
     if (c < lo || c + cols - 1 > hi || r < rlo || r + rows - 1 > rlo + 31) return;
-    if (((c & 63) + cols - 1) < 64)
+    if (((c & 63) + cols - 1) < 64 && !MIR)
     {
         /* The usual case (no wrap): each row's words built in the queue. */
         for (i = 0; i < rows; i++)
@@ -1024,8 +1055,8 @@ void stage_cells_put_pri(s16 c, s16 r, const u16 *w, u16 cols, u16 rows, u16 bas
     for (i = 0; i < rows; i++)
     {
         for (k = 0; k < cols; k++, pri >>= 1) b[k] = (w[i * cols + k] + base) | (pri & 1 ? 0x8000 : 0);
-        if (((c & 63) + cols - 1) < 64) vq_put(NT(PLANE_A, c & 63, (r + i) & 31), b, cols, 2, TRUE);
-        else for (k = 0; k < cols; k++) vq_put(NT(PLANE_A, (c + k) & 63, (r + i) & 31), b + k, 1, 2, TRUE);
+        if (((c & 63) + cols - 1) < 64) wput(PLANE_A, c, (r + i) & 31, b, cols, 2, TRUE);
+        else for (k = 0; k < cols; k++) wput(PLANE_A, c + k, (r + i) & 31, b + k, 1, 2, TRUE);
     }
 }
 
@@ -1048,8 +1079,8 @@ static void put_column(s16 c)
             for (; i < 32 && r < 64; i++, r++) w[i] = src[r - 32];
         }
         for (; i < 32; i++) w[i] = 0;
-        vq_put(NT(PLANE_A, c & 63, r0), w, n0, 128, TRUE);
-        if (r0) vq_put(NT(PLANE_A, c & 63, 0), w + n0, r0, 128, TRUE);
+        wput(PLANE_A, c, r0, w, n0, 128, TRUE);
+        if (r0) wput(PLANE_A, c, 0, w + n0, r0, 128, TRUE);
         return;
     }
     if (rlo < 0)
@@ -1057,8 +1088,8 @@ static void put_column(s16 c)
         static u16 w[32];
         u16 i;
         for (i = 0; i < 32; i++) w[i] = cell(c, rlo + i);
-        vq_put(NT(PLANE_A, c & 63, r0), w, n0, 128, TRUE);
-        if (r0) vq_put(NT(PLANE_A, c & 63, 0), w + n0, r0, 128, TRUE);
+        wput(PLANE_A, c, r0, w, n0, 128, TRUE);
+        if (r0) wput(PLANE_A, c, 0, w + n0, r0, 128, TRUE);
         return;
     }
     if (arena_map && c >= arena_c0 && c < arena_c1)
@@ -1066,8 +1097,8 @@ static void put_column(s16 c)
         static u16 w[32];
         u16 i;
         for (i = 0; i < 32; i++) w[i] = cell(c, rlo + i);
-        vq_put(NT(PLANE_A, c & 63, r0), w, n0, 128, TRUE);
-        if (r0) vq_put(NT(PLANE_A, c & 63, 0), w + n0, r0, 128, TRUE);
+        wput(PLANE_A, c, r0, w, n0, 128, TRUE);
+        if (r0) wput(PLANE_A, c, 0, w + n0, r0, 128, TRUE);
         return;
     }
     {
@@ -1091,8 +1122,8 @@ static void put_column(s16 c)
         }
         m = w2 + (rlo & 1);
     }
-    vq_put(NT(PLANE_A, c & 63, r0), m, n0, 128, TRUE);
-    if (r0) vq_put(NT(PLANE_A, c & 63, 0), m + n0, r0, 128, TRUE);
+    wput(PLANE_A, c, r0, m, n0, 128, TRUE);
+    if (r0) wput(PLANE_A, c, 0, m + n0, r0, 128, TRUE);
 }
 
 /* Map row r across the resident columns. */
@@ -1124,11 +1155,11 @@ static void put_row(s16 r)
             first = 0;
         }
     }
-    if (n0 >= WINDOW_COLS) vq_put(NT(PLANE_A, x0, r & 31), w, WINDOW_COLS, 2, TRUE);
+    if (n0 >= WINDOW_COLS) wput(PLANE_A, lo, r & 31, w, WINDOW_COLS, 2, TRUE);
     else
     {
-        vq_put(NT(PLANE_A, x0, r & 31), w, n0, 2, TRUE);
-        vq_put(NT(PLANE_A, 0, r & 31), w + n0, WINDOW_COLS - n0, 2, TRUE);
+        wput(PLANE_A, lo, r & 31, w, n0, 2, TRUE);
+        wput(PLANE_A, lo + n0, r & 31, w + n0, WINDOW_COLS - n0, 2, TRUE);
     }
 }
 
@@ -1290,6 +1321,12 @@ s16 stage_scroll(s16 x, s16 y)
                     for (i = 2; i < 26; i += 2) hs_a[i] = a - (wave_tab[(i + (wv >> 1)) & 31] >> 4);
                 }
                 last_wave = wv;
+                if (MIR)
+                    for (i = 0; i < 28; i++)
+                    {
+                        hs_a[i] = 320 - hs_a[i];
+                        if (!((split_on && i >= 26) || (hud_plane && i < 2))) hs_b[i] = 320 - hs_b[i];
+                    }
             }
             vq_put(0xA800, (u16 *)hs_a, 28, 32, TRUE);     /* tile mode: an entry each 8 lines (32 bytes) */
             vq_put(0xA802, (u16 *)hs_b, 28, 32, TRUE);

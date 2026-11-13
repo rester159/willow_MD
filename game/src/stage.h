@@ -7,6 +7,7 @@ void stage_init(s16 x, s16 y);
 void stage_restart(s16 x, s16 y);   /* foreground only, at a new camera position */
 /* Returns the x actually shown (it lags while the window catches up). */
 s16 stage_scroll(s16 x, s16 y);
+bool stage_mirror(void);      /* Sorsha's Quest reversed part shown mirrored (picture and pad turned round) */
 extern u16 stage_peak_tiles;
 extern u16 stage_queued;      /* column tiles queued for the next VBlank */
 extern s16 stage_view_y;      /* top map y shown (stage_scroll may hold it inside the loaded rows) */

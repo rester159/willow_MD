@@ -61,6 +61,26 @@ static void map_frames(u16 n, u16 *held)
     }
 }
 
+/* Her figure beside the chapter's disc: frame 0 standing, 1 sword raised
+ * (tools/questfig.py: per frame a count, then {dy, size, line | tile, dx}). */
+static void fig_show(u16 f)
+{
+    static const s16 at[6][2] = { { 176, 46 }, { 48, 87 }, { 120, 134 }, { 224, 158 }, { 248, 71 }, { 176, 46 } };
+    static u16 sat[4 * 40];
+    const s16 *e = (const s16 *)quest_fig_spr;
+    u16 n, k;
+    if (f) e += 1 + *e * 4;
+    n = *e++;
+    for (k = 0; k < n && k < 40; k++, e += 4)
+    {
+        sat[k * 4] = at[quest_ch][1] + 6 + e[0] + 128;   /* (6 lower: the raised sword clears the map's gold border) */
+        sat[k * 4 + 1] = e[1] | (k + 1 < n ? k + 1 : 0);
+        sat[k * 4 + 2] = e[2] + FIG_VRAM;
+        sat[k * 4 + 3] = at[quest_ch][0] + e[3] + 128;
+    }
+    DMA_doDma(DMA_VRAM, sat, 0xAC00, n * 4, 2);
+}
+
 static void her_map(void)
 {
     const u16 *mm, *d = quest_map_diff, *a = quest_map_alt;
@@ -88,35 +108,30 @@ static void her_map(void)
     map_close();
     for (k = 0; k < quest_ch; k++) a += 1 + a[0] * 3;   /* this chapter's blinking cells */
     VDP_fillTileMapRect(BG_A, 0, 0, 0, 64, 32);
-    {
-        /* her figure beside the chapter's disc (tools/questfig.py) */
-        static const s16 at[6][2] = { { 176, 46 }, { 48, 87 }, { 120, 134 }, { 224, 158 }, { 248, 71 }, { 176, 46 } };
-        static u16 sat[4 * 8];
-        const s16 *e = (const s16 *)(quest_fig_spr + 2);
-        u16 n = *(const u16 *)quest_fig_spr, k;
-        VDP_loadTileData((const u32 *)quest_fig_tiles, FIG_VRAM, QFIG_TILES, CPU);
-        for (k = 0; k < n && k < 8; k++, e += 4)
-        {
-            sat[k * 4] = at[quest_ch][1] + e[0] + 128;
-            sat[k * 4 + 1] = e[1] | (k + 1 < n ? k + 1 : 0);
-            sat[k * 4 + 2] = e[2] + FIG_VRAM;
-            sat[k * 4 + 3] = at[quest_ch][0] + e[3] + 128;
-        }
-        DMA_doDma(DMA_VRAM, sat, 0xAC00, n * 4, 2);
-    }
+    VDP_loadTileData((const u32 *)quest_fig_tiles, FIG_VRAM, QFIG_TILES, CPU);   /* her figure (tools/questfig.py) */
+    fig_show(0);
     sound_post(SND_MUSIC_MAP);
     map_frames(3, NULL);
     memcpy(fade, intro_map_pal, sizeof fade);
+    {
+        /* her figure's own colours in line 0's pens no map tile uses (tools/questfig.py) */
+        static const u16 pal[] = QFIG_PAL;
+        static const u8 pens[] = QFIG_PENS;
+        for (k = 0; k < sizeof pens; k++) fade[pens[k]] = pal[k];
+    }
     PAL_fadeInAll(fade, 48, FALSE);
     for (i = 0; i < 128; i++)
     {
         u16 j = JOY_readJoypad(JOY_1);
         if (i % 10 == 0)
+        {
             for (k = 0; k < a[0]; k++)
             {
                 const u16 *e = a + 1 + k * 3;
                 VDP_setTileMapXY(BG_B, (((i / 10) & 1) ? e[2] : e[1]) + 16, e[0] % 40, e[0] / 40);
             }
+            fig_show((i / 10) & 1);         /* her two frames with the disc, as Willow's and Madmartigan's figures blink */
+        }
         SYS_doVBlankProcess();
         if ((j & (BUTTON_A | BUTTON_B)) && i + 4 < 128) i += 3;
     }

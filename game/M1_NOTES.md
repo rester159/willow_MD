@@ -3474,3 +3474,28 @@ qrev); only the picture and the pad turn round:
 - Chapter IV's slope now rises to the right (the user's earlier wish).
 - Gates 24/24, magic 825/825. `game/willow-native-m2-20261112-quest10.bin`,
   SHA-1 bc415680b7922bf58cc3df8cb2533e5f60f12b0f. dist/ unchanged.
+
+### Test build 2026-11-12 quest11: Sorsha's map figure (two frames)
+User: make Sorsha's world-map figure with Gemini/OpenAI from her, Willow's
+and Madmartigan's in-game sprites and their map figures (2 frames each:
+standing, weapon raised; they blink with the chapter disc every 10 frames).
+- Gemini (gemini-3-pro-image, ~/.config/gemini/api_key) with
+  out/audit/sorsha_mapfig/reference_sheet.png + prompt.txt: three
+  candidates; user: "use 1", then (screenshot) "Clean up the sprite. And the
+  sword cannot be transparent": Gemini repainted candidate 1 on flat magenta
+  (gen/c1m1.png, data/quest/qfig_gemini.png); sampled on its own pixel grid
+  (11.45 px), 15 colours on the 9-bit grid (greys kept apart), lone pixels
+  removed, one despeckle pass: data/quest/qfig_src.png (both frames, 50 px
+  tall).
+- tools/questfig.py: each 8 x 8 cell on the map line that shows it best, or
+  two overlapping 1-cell sprites on two lines when that is clearly closer;
+  her map's line 0 pens 1, 6, 7, 8, 12, 15 (no map tile uses them) take six
+  of her colours (QFIG_PAL, set in the fade-in on her map only); colour
+  distance weights the red-green balance (skin and auburn kept off olive).
+  74 tiles, 37 sprites a frame.
+- src/quest.c fig_show: frame 0 with the disc's base cells, frame 1 (sword
+  up) with its alternates; 6 px lower than before so the raised sword clears
+  the gold border.
+- Headless: out/audit/sorsha_mapfig/ingame_two_frames.png. Gates 24/24,
+  magic 825/825. `game/willow-native-m2-20261112-quest11.bin`, SHA-1
+  568ddaac29dfe034282b99ee2e53dcffe5454c05. dist/ unchanged.

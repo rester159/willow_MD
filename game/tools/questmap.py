@@ -44,29 +44,49 @@ for k in ('II', 'III', 'IV', 'V'):
         a, b = P1[y * 320 + x], P6[y * 320 + x]; cnt.setdefault(a, {}); cnt[a][b] = cnt[a].get(b, 0) + 1
 DARK = {a: max(d, key=d.get) for a, d in cnt.items()}
 MASK['VI'] = [(x, y) for x, y in inbox('VI') if P1[y * 320 + x] in DARK and DARK[P1[y * 320 + x]] != P1[y * 320 + x]]
-# the village's I disc onto the castle: the offset that best covers the VI disc
-sx0, sy0 = box('I')[:2]; dx0, dy0 = box('VI')[:2]
-vi = set(MASK['VI'])
+# Her chapter I on the castle's VI disc: the VI disc keeps its own rim and
+# its inside (purple and numeral, the colours MASK['I'] has lit) takes the
+# village I disc's inside, centred; dark: the arcade's lit -> dark colours
+# (DARK, from discs II-V). (Moving only the I disc's changing pixels left
+# the VI disc's numeral and rim showing: "Roman numbers look broken".)
+# rim colours: unchanged pixels next to a changing one on discs II-V
+# every disc has the same shape: the castle disc lies on the village I disc
+# where their rims match best (inside pixels, MASK['I'], left out); then the
+# I disc's inside, lit (map 1) or dark (map 6), replaces the VI disc's inside
+LIT_IN = DK_IN = None
+for k in ('II', 'III', 'IV', 'V'):            # inside colours common to every disc (not the scenery next to one)
+    l = set(P1[y * 320 + x] for x, y in MASK[k]); d = set(P6[y * 320 + x] for x, y in MASK[k])
+    LIT_IN = l if LIT_IN is None else LIT_IN & l; DK_IN = d if DK_IN is None else DK_IN & d
+IIN = set((x, y) for x, y in MASK['I'] if P1[y * 320 + x] in LIT_IN and P6[y * 320 + x] in DK_IN)
+INS = {'I': sorted(IIN)}                         # discs II-V: their own changing pixels (MASK), as the arcade's
+sx0, sy0, sx1, sy1 = box('I'); dx0, dy0 = box('VI')[:2]
 best = None
-for oy in range(-3, 4):
-    for ox in range(-3, 4):
-        moved = set((x - sx0 + dx0 + ox, y - sy0 + dy0 + oy) for x, y in MASK['I'])
-        sc = len(vi ^ moved)
-        if best is None or sc < best[0]: best = (sc, ox, oy)
-OX, OY = best[1] + dx0 - sx0, best[2] + dy0 - sy0
+for oy in range(-4, 5):
+    for ox in range(-4, 5):
+        OXc, OYc = dx0 - sx0 + ox, dy0 - sy0 + oy
+        sc = sum(1 for y in range(sy0, sy1 + 1) for x in range(sx0, sx1 + 1)
+                 if (x, y) not in IIN and P1[y * 320 + x] != P1[(y + OYc) * 320 + x + OXc])
+        if best is None or sc < best[0]: best = (sc, OXc, OYc)
+OX, OY = best[1], best[2]
+VIN = [(x + OX, y + OY) for x, y in IIN]
+PURPLE = PURPLE_D = None
+print('disc offset', OX, OY, 'rim mismatch', best[0])
+def inside(x, y, P, fill):                       # the I disc's inside at VI's pixel (x, y)
+    q = (x - OX, y - OY)
+    return P[q[1] * 320 + q[0]]
 def lit(px, k):
-    if k == 'Ic':                                # her chapter I at the castle
-        for x, y in MASK['I']: px[(y + OY) * 320 + x + OX] = P1[y * 320 + x]
+    if k == 'Ic':
+        for x, y in VIN: px[y * 320 + x] = inside(x, y, P1, PURPLE)
         return
-    for x, y in MASK[k]: px[y * 320 + x] = P1[y * 320 + x]
+    for x, y in INS[k] if k in INS else MASK[k]: px[y * 320 + x] = P1[y * 320 + x]
 def dark(px, k):
     if k == 'Ic':
-        for x, y in MASK['I']: px[(y + OY) * 320 + x + OX] = P6[y * 320 + x]
+        for x, y in VIN: px[y * 320 + x] = inside(x, y, P6, PURPLE_D)   # the arcade's own dark I
         return
     if k == 'VI':
-        for x, y in MASK['VI']: px[y * 320 + x] = DARK[P1[y * 320 + x]]
+        for x, y in VIN: c = P1[y * 320 + x]; px[y * 320 + x] = DARK.get(c, c)   # its inside only
         return
-    for x, y in MASK[k]: px[y * 320 + x] = P6[y * 320 + x]
+    for x, y in INS.get(k, MASK[k]): px[y * 320 + x] = P6[y * 320 + x]
 base = list(P1)
 for y in range(70, 129):                          # map 1's Willow by the village: map 6's pixels
     for x in range(0, 46): base[y * 320 + x] = P6[y * 320 + x]
@@ -74,8 +94,7 @@ dark(base, 'I')
 def chapter(ch, on):
     px = list(base)
     if ch == 1:
-        dark(px, 'VI')                           # the VI disc under her I
-        (lit if on else dark)(px, 'Ic')
+        (lit if on else dark)(px, 'Ic')          # her I replaces the VI disc's whole inside (its rim stays)
     elif ch == 6: (lit if on else dark)(px, 'VI')
     for k, n in (('II', 2), ('III', 3), ('IV', 4), ('V', 5)):
         if n < ch or (n == ch and not on): dark(px, k)

@@ -3499,3 +3499,19 @@ standing, weapon raised; they blink with the chapter disc every 10 frames).
 - Headless: out/audit/sorsha_mapfig/ingame_two_frames.png. Gates 24/24,
   magic 825/825. `game/willow-native-m2-20261112-quest11.bin`, SHA-1
   568ddaac29dfe034282b99ee2e53dcffe5454c05. dist/ unchanged.
+
+### Test build 2026-11-12 quest12: her map's chapter discs
+User (screenshot of chapter I's disc): "Roman numbers look broken". Older
+than quest11 (quest10 shows it too): tools/questmap.py moved only the
+village I disc's changing pixels onto the castle's VI disc, so the VI
+numeral and rim leftovers and nearby scenery (map 1 vs map 6) showed, and
+chapter VI's dark VI recoloured scenery (a black corner).
+- Now: the castle disc lies on the I disc where the rims match best; the I
+  disc's inside (its changing pixels whose colours are inside colours on
+  every disc II-V) replaces the VI disc's inside, lit from map 1, dark from
+  map 6 (the arcade's own dark I); the VI rim stays. Chapter VI's dark VI
+  recolours only that inside. Discs II-V unchanged.
+  out/audit/sorsha_mapfig/all_discs_lit_dark.png, ingame_disc_fixed.png.
+- Her map's extra tiles 39 -> 26 (repacked, tools/questpack.sh).
+- Gates 24/24, magic 825/825. `game/willow-native-m2-20261112-quest12.bin`,
+  SHA-1 c3674e8f65cc2cd1d4ef4e58e346c148aad5e5a5. dist/ unchanged.

@@ -680,3 +680,7 @@ and the comic-style repaints (quest5/quest6) were shown) the user said of quest6
 (game/willow-native-m2-20261112-quest6.bin, SHA-1 2e75186f...): "let's keep this
 for now": its three story pictures stay as they are; not released, nothing
 committed.
+Arcade page (user, 2026-11-12, directly, on quest6 in RetroArch): "need logo /
+Play not enter arcade / high score are shown in the attract mode no need for
+option / controls are not in arcade": from quest7 the Arcade page shows the
+big logo, PLAY and DIP SWITCHES (no HIGH SCORES, no CONTROLS rows).

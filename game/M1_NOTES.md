@@ -3407,3 +3407,32 @@ p1 and p7 unchanged.
 - ROM: banks 0-7 16.0 KB free, banks 8-9 10.7 KB. Gates 24/24, magic 825/825.
 - `game/willow-native-m2-20261112-quest6.bin`, SHA-1
   2e75186f951881baa1a763a26a70d6a748939b04. dist/ unchanged (V0.8).
+
+### Test build 2026-11-12 quest7: Arcade page
+User (directly, playing quest6): the Arcade page gets the big logo (as Home),
+ENTER ARCADE reads PLAY, no HIGH SCORES (the attract shows them) and no
+CONTROLS row: rows PLAY, DIP SWITCHES, centred under the logo
+(src/frontend.c). Headless: out/perf/quest/fa/s2.png. Gates 24/24, magic
+825/825. `game/willow-native-m2-20261112-quest7.bin`, SHA-1
+b400ef3719d39f05ece6281955bcbcd24c1f9194. dist/ unchanged.
+Also reported ("dirty", screenshot of Bavmorda's hand in the cave picture,
+att_cave): square blotches in the palm and the robe below it are cells of
+the 2026-11-02 attractpack fit (no palopt pass) on a line without the
+hand's skin tones, or flat merged tiles. The arcade dump it was made from
+(run A, vidA/v000405.cps) and the lockstep harness copy are gone; not fixed.
+
+### Test build 2026-11-12 quest8: cave picture refit
+User: "Yes, try it" (the cave picture's blotches). The lockstep harness is
+still in b1/ (out/lockstep); the attract frames regenerate with SCRIPT=idle
+(VIDDUMP from 340). This run's frame 413 matches the shipped picture's
+lightning state (run A's 405); kept as out/audit/cavefix/arcade_v000413.cps.
+att_cave refitted from it with PICOPT=1 (tools/palopt over lines 1-3):
+`PICOPT=1 ONLY=att_cave tools/attractpack.py DIR data/attract` (DIR holds
+the frame as v000405.cps), then the map and tiles aPLib-packed as before
+(data/intro/share/att_cave_map.apj, data/attract/att_cave_tiles.apj). The
+grey squares in the palm and the dark square cells under the hand and in the
+robe are gone; the sky is the arcade's blue (the 2026-11-07 hand-set navy
+words are replaced by the fit). 674 -> 710 tiles (VRAM budget 1100), ROM
++2.5 KB packed. Before/after/arcade: out/audit/cavefix/. Gates 24/24, magic
+825/825. `game/willow-native-m2-20261112-quest8.bin`, SHA-1
+e173052faf4155aa7f1ee9bb222f6b574b9dd734. dist/ unchanged.

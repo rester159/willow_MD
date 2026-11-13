@@ -229,14 +229,15 @@ static const struct { u8 cmd; char name[13]; } tracks[] = {
 
 static u16 rows(void)
 {
-    static const u8 n[P_PAGES] = { 2, 2, 4, 7, 9, 0, 0, 2, 5 };   /* no BACK rows: B backs out (user) */
+    static const u8 n[P_PAGES] = { 2, 2, 2, 7, 9, 0, 0, 2, 5 };   /* no BACK rows: B backs out (user) */
     return n[pg] + (pg == P_HOME ? rec.plus + COOP_ROW + 1 : 0);   /* + SORSHA'S QUEST */
 }
 
 /* Home/Arcade page row -> its action: 0 start, 1 options, 2 scores, 3
- * controls, 4 back, 5 NEW GAME PLUS, 6 two players. Home rows: START GAME,
+ * controls, 4 back, 5 NEW GAME PLUS, 6 two players, 7 Sorsha's Quest. Home rows: START GAME,
  * [2 PLAYERS], [NEW GAME PLUS], OPTIONS (B goes back; its ranking shows
- * when the page sits idle; CONTROLS is in OPTIONS). Arcade: all five in order. */
+ * when the page sits idle; CONTROLS is in OPTIONS). Arcade (user, 2026-11-12):
+ * PLAY, DIP SWITCHES under the big logo (high scores show in its attract). */
 static u16 home_row(u16 r)
 {
     if (pg != P_HOME || !r) return r;
@@ -262,10 +263,10 @@ static void draw(void)
     static const char *const common[6] = { "DIFFICULTY", "LIVES", "VITALITY", "CONTINUE", "NANDO SPEED", "MAGIC CONTINUE" };
     const char *labels[10] = { 0 };
     u16 count = rows(), arcade = fe.mode == FE_ARCADE, n, first, last;
-    bool logo = clear_page(pg == P_SELECT || pg == P_HOME);
-    if (pg == P_SELECT || pg == P_HOME)
+    bool logo = clear_page(pg == P_SELECT || pg == P_HOME || pg == P_ARCADE);
+    if (pg == P_SELECT || pg == P_HOME || pg == P_ARCADE)
     {
-        /* The opening screen and Home: the arcade's title (tools/logopack.py,
+        /* The opening screen, Home and Arcade: the arcade's title (tools/logopack.py,
          * plane B, lines 2-3); the opening screen adds the modes, the credit
          * and the version. */
         u16 *w = scr + 28 * 40, k;                  /* sent with the page, in the same VBlank */
@@ -280,7 +281,7 @@ static void draw(void)
         text(12, 25, "RESTER159, 2026", FALSE);
         text(35, 25, "V0.9", FALSE);
     }
-    else if (pg != P_HOME)                      /* Home: the big logo above */
+    else if (pg != P_HOME && pg != P_ARCADE)    /* Home, Arcade: the big logo above */
     {
         if (pg != P_OPTIONS) text(17, 2, "WILLOW", TRUE);   /* Options: its heading only (user) */
         text(20 - (strlen(heads[pg]) >> 1), 5, heads[pg], TRUE);
@@ -301,9 +302,8 @@ static void draw(void)
     }
     else if (pg == P_HOME || pg == P_ARCADE)
     {
-        labels[0] = arcade ? "ENTER ARCADE" : "START GAME";
+        labels[0] = arcade ? "PLAY" : "START GAME";
         labels[1] = arcade ? "DIP SWITCHES" : "OPTIONS";
-        labels[2] = "HIGH SCORES"; labels[3] = "CONTROLS";
         if (!arcade) { labels[1] = "SORSHA'S QUEST"; labels[2] = "OPTIONS"; labels[3] = 0; }   /* Home: START GAME, SORSHA'S QUEST, OPTIONS (B goes back) */
         if (!arcade && rec.plus) { for (n = 5; n > 1; n--) labels[n] = labels[n - 1]; labels[1] = "NEW GAME PLUS"; }
         if (!arcade && COOP_ROW) { for (n = 6; n > 1; n--) labels[n] = labels[n - 1]; labels[1] = "2 PLAYERS"; }
@@ -356,8 +356,8 @@ static void draw(void)
     }
     for (n = first; n < last; n++)
     {
-        u16 y = pg == P_SCORES ? 19 : (pg == P_SELECT ? 14 : pg == P_HOME ? 13 : 8) + (n - first) * 2;
-        u16 x = pg == P_SELECT || pg == P_HOME ? 20 - (strlen(labels[n]) >> 1) : 6;   /* under the logo: centred */
+        u16 y = pg == P_SCORES ? 19 : (pg == P_SELECT ? 14 : pg == P_HOME || pg == P_ARCADE ? 13 : 8) + (n - first) * 2;
+        u16 x = pg == P_SELECT || pg == P_HOME || pg == P_ARCADE ? 20 - (strlen(labels[n]) >> 1) : 6;   /* under the logo: centred */
         text(x, y, labels[n], n == row);
         if (n == row) text(x - 2, y, ">", TRUE);
     }

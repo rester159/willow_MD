@@ -234,6 +234,7 @@ s4_sorsha_sat: .incbin "data/s4spr/sorsha/sat.bin"
     .global s4_sorsha_tiles
     .align 2
 s4_sorsha_tiles: .incbin "data/s4spr/sorsha/tiles.bin"
+    .incbin "data/sorsha/crouch_tiles.bin"   /* her crouched swing (tools/sorsha_crouch.py): tiles 798 on, right after hers */
     .align 2
     .popsection
     .global s4_spark_tiles

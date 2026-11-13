@@ -6,7 +6,7 @@ export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"   # rescomp runs xgm2tool w
 # Two-player co-op (Home) is part of the game: every build has it, unless
 # CFLAGS_EXTRA says -DNOCOOP (measurement builds without the co-op code).
 case " $CFLAGS_EXTRA " in *" -DNOCOOP "*|*" -DCOOP "*) ;; *) CFLAGS_EXTRA="-DCOOP $CFLAGS_EXTRA";; esac
-touch src/data.s src/s1spr.s src/s2spr.s src/main.c
+touch src/data.s src/s1spr.s src/s2spr.s src/s4spr.s src/main.c
 # make does not track the flags: rebuild every object when CFLAGS_EXTRA changes.
 if [ "$(cat out/.flags 2>/dev/null)" != "$CFLAGS_EXTRA" ]; then rm -f out/src/*.o; mkdir -p out; echo "$CFLAGS_EXTRA" > out/.flags; fi
 make EXTRA_FLAGS="$CFLAGS_EXTRA" -f tools/makefile_willow.gen SGDK=../build/sgdk-native JAVA=/opt/homebrew/opt/openjdk@21/bin/java release 2>&1 | grep -i "error\|warning"

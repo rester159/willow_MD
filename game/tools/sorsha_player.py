@@ -14,6 +14,19 @@ P = open(S + 'poses.bin', 'rb').read(); NP = 52
 def pose(i):
     t, nt, ns, e = struct.unpack('>HBBH', P[i * 6:i * 6 + 6])
     return t, nt, [list(struct.unpack('>hBBh', P[NP * 6 + (e + k) * 6:][:6])) for k in range(ns)]
+# Her crouched swing (tools/sorsha_crouch.py): frames A, B facing right; L = mirrored about her origin.
+_C = open(O + 'crouch_entries.bin', 'rb').read() if __import__('os').path.exists('data/sorsha/crouch_entries.bin') else b''
+def crouch(name):
+    k, o = (0 if name[1] == 'A' else 1), 0
+    for _ in range(k):
+        o += 4 + 6 * _C[o + 3]
+    t, nt, ns = struct.unpack('>HBB', _C[o:o + 4])
+    es = [list(struct.unpack('>hBBh', _C[o + 4 + 6 * i:o + 10 + 6 * i])) for i in range(ns)]
+    if name.endswith('L'):
+        es = [[y, sz | 0x80, ti, -(x + 8 * (((sz >> 2) & 3) + 1))] for y, sz, ti, x in es]
+    return t, nt, es
+_pose = pose
+def pose(i): return crouch(i) if isinstance(i, str) else _pose(i)
 def bottom(ents): return max(y + 8 * ((sz & 3) + 1) for y, sz, ti, x in ents)
 M = open('data/mad/poses.bin', 'rb').read()
 def mad(i):
@@ -26,7 +39,7 @@ R = {6: 8, 7: 9, 10: 14, 11: 15, 12: 16, 13: 17, 18: 19, 20: 22, 21: 23, 24: 25,
 slot = [10, 11, 12, 13, 10, 11] + [14, 15, 16, 17, 14, 15]   # walk R, L
 slot += [18, 19, 6, 8]                                        # crouch R/L, stand R/L
 slot += [24, 21, 25, 23]                                      # sword, follow: R, R, L, L
-slot += [18, 18, 19, 19]                                      # crouch sword (missing: crouch)
+slot += ['CA', 'CB', 'CAL', 'CBL']                            # crouch sword: her own drawn wind-up / low sweep (tools/sorsha_crouch.py), L mirrored
 slot += [27, 26, 29, 28]                                      # air sword, follow
 slot += [7, 9]                                                # jump R/L (her jump = 2nd stand frame)
 slot += [18, 18, 7, 7, 19, 19, 9, 9]                          # drop R/L (missing)
@@ -72,7 +85,7 @@ from collections import Counter
 def rgb3(w): return (((w >> 1) & 7), ((w >> 5) & 7), ((w >> 9) & 7))
 def d2(a, b): return sum((x - y) ** 2 for x, y in zip(rgb3(a), rgb3(b)))
 L0 = list(struct.unpack('>16H', open('data/coop/line0.bin', 'rb').read()[:32]))
-T = open(S + 'tiles.bin', 'rb').read()
+T = open(S + 'tiles.bin', 'rb').read() + open(O + 'crouch_tiles.bin', 'rb').read()   # (her crouched swing's tiles follow hers)
 used = sorted({t for i in range(70) for t in range(*(lambda d: (d[0], d[0] + d[1]))(struct.unpack('>HB', dirs[i * 6:i * 6 + 3])))})
 cs = Counter()
 for t in used:

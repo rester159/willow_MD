@@ -3557,3 +3557,20 @@ User: "Reverse both III and V", then for V "Keep V forward".
   shore band are the stage's own (same entering forward).
 - Gates 24/24, magic 825/825. `game/willow-native-m2-20261113-quest14.bin`,
   SHA-1 20d137781b6f76332758dd15798f1beeda5d35b7. dist/ unchanged.
+
+### Test build 2026-11-13 quest15: Sorsha's crouched swing drawn
+Her last missing move (the crouched sword swing showed her still crouch
+pose). Her unused boss poses 0-5 are standing lunges (tried, reverted).
+- Gemini (gemini-3-pro-image) drew Sorsha in Madmartigan's two crouched-swing
+  frames (wind-up, low sweep) from her crouch pose and his frames
+  (data/sorsha/crouch_gemini.png); sampled on its grid (14.35 px) into her
+  player pens: data/sorsha/crouch_src.png (39 x 49 and 50 x 49).
+- tools/sorsha_crouch.py: sprites up to 4 x 4 cells, feet on her crouch
+  pose's bottom, middle on its middle; 61 tiles (data/sorsha/crouch_tiles.bin,
+  src/s4spr.s right after s4_sorsha_tiles: tiles 798 on).
+  tools/sorsha_player.py: crouch-sword slots 20-23 = frames A, B (right),
+  mirrored (left); her 2P copy includes them (637 tiles, was 576).
+- Headless (chapter I, mirrored): crouch -> wind-up -> sweep -> crouch,
+  feet steady. out/audit/sorsha_crouch_swing_ingame.png.
+- Gates 24/24, magic 825/825. `game/willow-native-m2-20261113-quest15.bin`,
+  SHA-1 9d5e0f1a84cc8584f669920a02b23e71eda7d0af. dist/ unchanged.

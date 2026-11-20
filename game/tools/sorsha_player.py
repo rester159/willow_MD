@@ -38,12 +38,20 @@ R = {6: 8, 7: 9, 10: 14, 11: 15, 12: 16, 13: 17, 18: 19, 20: 22, 21: 23, 24: 25,
      30: 32, 31: 33, 34: 35, 36: 37, 38: 39, 40: 41, 42: 47, 43: 48, 44: 49, 45: 50, 46: 51}
 slot = [10, 11, 12, 13, 10, 11] + [14, 15, 16, 17, 14, 15]   # walk R, L
 slot += [18, 19, 6, 8]                                        # crouch R/L, stand R/L
-slot += [24, 21, 25, 23]                                      # sword, follow: R, R, L, L
-slot += ['CA', 'CB', 'CAL', 'CBL']                            # crouch sword: her own drawn wind-up / low sweep (tools/sorsha_crouch.py), L mirrored
+# sword, follow: R, R, L, L. Her arcade thrusts (user, 2026-11-19: "Moves + new
+# colours"): her full thrust 36 (L: 37) for the whole swing (34/35, the raised
+# lunge, need 46 tiles: over the 43-tile player slot). Before: 24 / 21, whose
+# body faces the other way, so she seemed to turn round mid-swing.
+slot += [36, 36, 37, 37]
+# Boss art only (user, 2026-11-16: "use the one from the game boss fight"): her
+# arcade poses and colours. BOSS_ART = False restores quest15's drawn crouch swing
+# (tools/sorsha_crouch.py) and the film colours.
+BOSS_ART = True
+slot += [24, 24, 25, 25] if BOSS_ART else ['CA', 'CB', 'CAL', 'CBL']   # crouch sword: her arcade low sweep (was the still crouch pose)
 slot += [27, 26, 29, 28]                                      # air sword, follow
-slot += [7, 9]                                                # jump R/L (her jump = 2nd stand frame)
-slot += [18, 18, 7, 7, 19, 19, 9, 9]                          # drop R/L (missing)
-slot += [7, 7, 18, 18, 6, 9, 9, 19, 19, 8]                    # climb R/L (missing)
+slot += [7, 9]                                                # jump R/L: her arcade leap (boss 7 / 9)
+slot += [18, 18, 7, 7, 19, 19, 9, 9]                          # drop R/L: crouch, then her leap frame falling
+slot += [18, 7, 7, 18, 6, 19, 9, 9, 19, 8]                    # climb (a ledge spring, madmartigan.md 2.8): crouch, leap, leap, land, stand (R / L); was leap first
 slot += [38, 40, 39, 41, 18, 19]                              # slide R, L, recover R/L
 slot += [42, 43, 44, 45]                                      # road death
 slot += [42, 43, 44, 45, 46, 46, 47, 48, 49, 50, 51, 51]      # death R/L
@@ -51,7 +59,7 @@ assert len(slot) == 70, len(slot)
 dirs = b''; ents = b''; ne = 0
 for s in slot:
     t, nt, es = pose(s)
-    assert nt <= 43 and len(es) <= 6, (s, nt, len(es))
+    assert nt <= 43 and len(es) <= 7, (s, nt, len(es))   # 43 tiles: the player's VRAM slot (main.c SPR_BASE)
     dirs += struct.pack('>HBBH', t, nt, len(es), ne)
     for y, sz, ti, x in es: ents += struct.pack('>hBBh', y + shift, sz, ti, x)
     ne += len(es)
@@ -69,7 +77,21 @@ pal = struct.unpack('>16H', open(S + 'pal.bin', 'rb').read()[:32])
 # 8-11 armour (blue -> steel greys), 12-15 hair and cape (green -> auburn).
 FILM = {8: 0x0CCC, 9: 0x0A88, 10: 0x0644, 11: 0x0422,
         12: 0x046C, 13: 0x024A, 14: 0x0028, 15: 0x0004}
-pal = tuple(FILM.get(i, w) for i, w in enumerate(pal))
+# Hero palette variants (user, 2026-11-19: film colours "upser weird"; shown
+# side by side before a choice). SORSHA_PAL = arcade | film | tuned | darkcape.
+# Pens: 1 outline; 2-4 skin, sword shine, straps; 5-6 browns (cape shade,
+# leather); 7 white; 8-11 armour light->dark; 12-15 hood and cape light->dark
+# (one ramp: the hood and the cape share it).
+VARIANTS = {
+    'arcade': {},
+    'film': FILM,
+    'tuned': {8: 0x0AAA, 9: 0x0666, 10: 0x0444, 11: 0x0222,     # near-black armour, steel shine
+              12: 0x046C, 13: 0x024A, 14: 0x0222, 15: 0x0000,   # auburn hood light, dark cloak
+              5: 0x0224, 6: 0x0112},                             # browns -> near-black (cloak shade)
+    'darkcape': {12: 0x06C4, 13: 0x0482, 14: 0x0240, 15: 0x0020},  # arcade green, one step darker
+}
+HERO_PAL = __import__('os').environ.get('SORSHA_PAL', 'tuned')   # user, 2026-11-19: "C, tuned film"
+pal = tuple(VARIANTS[HERO_PAL].get(i, w) for i, w in enumerate(pal))
 open(O + 'pal.bin', 'wb').write(struct.pack('>16H', *pal))
 ramp = [0x000E, 0x006E, 0x048E, 0x00CE, 0x06EE, 0x08EE, 0x0AEE, 0x0CEE]
 lum = lambda w: ((w >> 1) & 7) * 3 + ((w >> 5) & 7) * 6 + ((w >> 9) & 7)

@@ -3574,3 +3574,102 @@ pose). Her unused boss poses 0-5 are standing lunges (tried, reverted).
   feet steady. out/audit/sorsha_crouch_swing_ingame.png.
 - Gates 24/24, magic 825/825. `game/willow-native-m2-20261113-quest15.bin`,
   SHA-1 9d5e0f1a84cc8584f669920a02b23e71eda7d0af. dist/ unchanged.
+
+### Test build 2026-11-16 quest16: Sorsha back to her boss art
+User, on quest15's in-game strip: "this sprite is horrendous can we use the
+one from the game boss fight". tools/sorsha_player.py BOSS_ART = True: the
+playable Sorsha (Home 1P, her quest, 2P) uses her stage 4 boss poses and the
+boss's own arcade colours (the "Film colours" recolour off); the crouched
+sword swing shows her crouch pose again (the Gemini-drawn frames are not
+used; their 61 tiles stay linked, unused). BOSS_ART = False gives quest15.
+2P copy: 576 tiles, 27% of her pixels a shade off on the co-op line.
+Headless (chapter I): out/audit/sorsha_boss_art_ingame.png. Gates 24/24,
+magic 825/825. `game/willow-native-m2-20261116-quest16.bin`, SHA-1
+8cdbb1dc7c200dac9b8470633ffc50e8f0cba94f. dist/ unchanged.
+
+### Checks on quest16 (2026-11-19): deaths in the reversed chapters, speed
+Main session relayed the user's "resume all previously active sessions"
+with the open list; all of it was already built (quest8 cave, quest10-16).
+Checked on quest16 (default image unchanged, SHA-1 8cdbb1dc...):
+- Deaths and restarts in the mirrored reversed chapters (test bot, new
+  test-only -DTEST_DIE_EVERY=N in src/game.c: vitality 0 every N play
+  updates; harness pokes did not take in chapters III/IV): I checkpoint
+  4 -> 3 -> 1, II 8 -> 4 (restart x 800), III back in the sorcerer's arena
+  (x 5952), IV back at the slope's top (x 16100, no checkpoint passed). Each
+  restart mirrored, scenery whole, lives counted down:
+  out/audit/quest/restart_checks.png.
+- Frames drawn per 100 in play (bot, invincible, ~4,400 updates each from
+  the chapter's first play frame; the story page and map windows before it
+  dip to 38-80 and are not play): I 100/100, II 98/100, III 96/100,
+  IV 100/100, V 100/100, VI 100/100 (worst/median); updates 100 worst.
+- Free ROM: banks 0-7 10.2 KB, banks 8-9 10.7 KB. Gates 24/24, magic 825/825.
+
+### Sorsha's player sprite review (2026-11-19, quest16, no change made)
+User (relayed): "the sorsha sprite was very bad". Sheet:
+out/audit/sorsha_sprite/sorsha_sprite_sheet.png (in game, stage 1, Home 1P
+via Debug HERO SORSHA, headless; all 70 player slots 1P and 2P from the
+game's data; the arcade's 52 boss poses; hurt flash; 1x strips) and
+faults.png. In quest16 every frame is the arcade's boss art in its arcade
+colours (no film recolour, no drawn frames in use); 2P shares the co-op line
+(~27% of her pixels a shade off). Found:
+- Sword attack: slot 16 = boss 24 (low sweep), slot 17 = boss 21, whose
+  body faces the other way: she seems to turn round mid-attack (the L pair
+  likewise). Her real horizontal thrusts (boss 34-37) are unused.
+- Stand-ins (no art): crouch sword = crouch pose (no swing at all), jump =
+  her second stand frame (boss 7/9), drop/climb = crouch/stand frames,
+  recover = crouch.
+- In stage 1 her green cape and hair sit on the green forest (low contrast).
+- Offsets: feet on Madmartigan's stand bottom; no jitter seen between walk
+  frames. Death frames not exercised in game (data only).
+
+### Test build 2026-11-19 quest17: Sorsha's moves and film colours
+User, on the sprite review: "Moves + new colours". tools/sorsha_player.py:
+- Sword (slots 16-19): her arcade full thrust, boss pose 36 (left 37), for
+  the attack and follow frames; was 24 / 21 (21's body faces the other way:
+  she seemed to turn round). The raised lunge 34/35 needs 46 tiles, over the
+  43-tile player slot (main.c SPR_BASE), so it is not used. Pose 36 has 7
+  sprite pieces (the tool's limit raised from 6; the engine has none).
+- Crouch sword (20-23): her arcade low sweep 24 / 25 (was the still crouch).
+- Colours: FILM_COLOURS on with her boss art (armour steel 0CCC 0A88 0644
+  0422, hair and cape auburn 046C 024A 0028 0004); the stage 4 boss keeps the
+  arcade green. 2P co-op copy 585 tiles (was 576), 39% of her pixels a shade
+  off on the shared line (27% before).
+- In game (stage 1, Debug HERO SORSHA, headless): out/audit/sorsha_sprite/
+  moves_colours_before_after.png. Frames drawn per 100 (bot): chapter I
+  100/100, IV 100/100. ROM: banks 0-7 9.7 KB free, banks 8-9 10.7 KB. Gates
+  24/24, magic 825/825. `game/willow-native-m2-20261119-quest17.bin`, SHA-1
+  b275fc7ccf70408a4bcaba8b5fd6727881b17831. dist/ unchanged.
+- Then (relayed): "the colors of the sprite are upser weird". Colours not
+  accepted; moves kept. Ramps checked (luminance order light -> dark per ramp,
+  pens 2-4, 5-6, 8-11, 12-15): every variant in order; the film palette's
+  armour shades are blue-violet greys (0A88/0644/0422: blue one step above
+  red and green) and its hood/cape ramp a saturated dark red, the whole
+  figure red-violet. Hood and cape share pens 12-15 (one ramp), so a black
+  cloak with an auburn hood is not possible by palette alone.
+  tools/sorsha_player.py SORSHA_PAL = arcade | film (default, quest17) |
+  tuned | darkcape; in game (stage 1, real builds per variant):
+  out/audit/sorsha_sprite/palette_variants.png. Awaiting the user's pick.
+
+### Test build 2026-11-19 quest18: Sorsha in the tuned film palette, climb order
+User: "C, tuned film" (after "the colors of the sprite are upser weird").
+- tools/sorsha_player.py HERO_PAL 'tuned' (default): armour 0AAA 0666 0444
+  0222 (neutral steel to near-black), hood/cape ramp 046C 024A 0222 0000
+  (auburn highlights, dark cloak), browns 0224 0112; skin pens unchanged.
+  Ramps in order. 2P co-op copy: 34% of her pixels a shade off. Stage 4 boss
+  unchanged (arcade green).
+- Moves (from quest17): her arcade thrust (36/37) for the sword, her low
+  sweep (24/25) for the crouched attack. Climb (a ledge spring, crouch ->
+  rise -> stand) was leap, leap, crouch, crouch, stand; now crouch, leap,
+  leap, land (crouch), stand. Jump: her arcade leap (7/9); drop: crouch then
+  the leap frame. No new tiles.
+- ROM: quest15's unused drawn crouch tiles (61 tiles, 1.9 KB) no longer
+  linked (src/s4spr.s). Banks 0-7 11.5 KB free (quest16 10.2, quest17 9.7),
+  banks 8-9 10.7 KB.
+- Old (quest16) vs new in stages 1 and 3, same inputs, headless:
+  out/audit/sorsha_sprite/old_vs_new_stage1_stage3.png.
+- Gates 24/24, magic 825/825. `game/willow-native-m2-20261119-quest18.bin`,
+  SHA-1 38cf003452b375d79fe413f011a774d99a0af520. dist/ unchanged.
+- quest18 frames drawn per 100 in play (bot, invincible): I 100/100,
+  II 98/100, III 96/100, IV 100/100, V 100/100, VI 100/100; updates 100.
+  Same as quest16. The climb's new order is not seen in play (no ledge
+  climb found in her chapters; madmartigan.md 2.8: ledge tiles unknown).

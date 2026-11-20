@@ -1226,6 +1226,9 @@ void game_update(u16 held)
 #ifdef TEST_CLEAR_AT
         { static u16 tca; if (++tca == TEST_CLEAR_AT) { tca = 0; game_stage_clear(); break; } }   /* test builds: a forced clear TEST_CLEAR_AT updates into each stage's play */
 #endif
+#ifdef TEST_DIE_EVERY
+        { static u16 tde; if (++tde == TEST_DIE_EVERY) { tde = 0; if (!player.dead) hud.hp = 0; } }   /* test builds: a death every TEST_DIE_EVERY play updates */
+#endif
         if (!hud.min && !hud.sec && !hud.clock_lock)        /* time-out (956E) */
         {
             hud_message("TIME OVER", 12);

@@ -702,3 +702,11 @@ Then (2026-11-13, asked directly): reversed chapter V's one-way drops (a
 ~290 px shaft and two big steps) cannot be climbed going back; offered lifts,
 a shorter chapter or keeping it forward, the user chose "Keep V forward".
 Chapter III is still to be reversed and mirrored.
+Sorsha's player sprite (user, 2026-11-19, after "the sorsha sprite was very
+bad" and the review sheet game/out/audit/sorsha_sprite/): "Moves + new
+colours": her arcade thrust for the sword, her low sweep for the crouched
+attack, and the film colours (steel, auburn) on her boss art as a hero; the
+stage 4 boss keeps the arcade green (quest17).
+Then "the colors of the sprite are upser weird"; shown four palettes in game,
+the user chose "C, tuned film": near-black armour with neutral steel
+highlights, auburn hood highlights, dark cloak (quest18); moves kept.
